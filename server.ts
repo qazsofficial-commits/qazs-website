@@ -144,6 +144,79 @@ function persistInquiryToFile(inquiry: StoredInquiry): boolean {
   }
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[char] ?? char);
+}
+
+async function sendInquiryNotification(inquiry: StoredInquiry): Promise<boolean> {
+  const apiKey = process.env.BREVO_API_KEY?.trim();
+  const toEmail = process.env.INQUIRY_NOTIFICATION_EMAIL?.trim();
+  const fromEmail = process.env.INQUIRY_FROM_EMAIL?.trim();
+
+  if (!apiKey || !toEmail || !fromEmail || !EMAIL_REGEX.test(toEmail) || !EMAIL_REGEX.test(fromEmail)) {
+    return false;
+  }
+
+  const e = {
+    referenceId: escapeHtml(inquiry.referenceId),
+    receivedAt: escapeHtml(inquiry.receivedAt),
+    fullName: escapeHtml(inquiry.fullName),
+    email: escapeHtml(inquiry.email),
+    company: escapeHtml(inquiry.company || 'Not provided'),
+    service: escapeHtml(inquiry.service),
+    budget: escapeHtml(inquiry.budget),
+    timeline: escapeHtml(inquiry.expectedTimeline),
+    message: escapeHtml(inquiry.message).replace(/\n/g, '<br>'),
+  };
+
+  try {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'accept': 'application/json',
+        'api-key': apiKey,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: 'QAZS Website', email: fromEmail },
+        to: [{ email: toEmail }],
+        replyTo: { email: inquiry.email, name: inquiry.fullName },
+        subject: `New QAZS inquiry — ${inquiry.referenceId}`,
+        textContent: [
+          'A new project inquiry was submitted on the QAZS website.',
+          `Reference: ${inquiry.referenceId}`,
+          `Received: ${inquiry.receivedAt}`,
+          `Name: ${inquiry.fullName}`,
+          `Email: ${inquiry.email}`,
+          `Company: ${inquiry.company || 'Not provided'}`,
+          `Service: ${inquiry.service}`,
+          `Budget: ${inquiry.budget}`,
+          `Timeline: ${inquiry.expectedTimeline}`,
+          '',
+          'Project details:',
+          inquiry.message,
+        ].join('\n'),
+        htmlContent: `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#142039"><h2>New QAZS project inquiry</h2><p><strong>Reference:</strong> ${e.referenceId}</p><p><strong>Received:</strong> ${e.receivedAt}</p><hr><p><strong>Name:</strong> ${e.fullName}</p><p><strong>Email:</strong> ${e.email}</p><p><strong>Company:</strong> ${e.company}</p><p><strong>Service:</strong> ${e.service}</p><p><strong>Budget:</strong> ${e.budget}</p><p><strong>Timeline:</strong> ${e.timeline}</p><h3>Project details</h3><p>${e.message}</p></body></html>`,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) {
+      console.error('Brevo inquiry notification failed with status:', response.status);
+      return false;
+    }
+    return true;
+  } catch {
+    console.error('Brevo inquiry notification request failed.');
+    return false;
+  }
+}
+
 async function forwardInquiryToWebhook(inquiry: StoredInquiry): Promise<boolean> {
   const webhookUrl = getValidatedWebhookUrl();
   if (!webhookUrl) return false;
@@ -352,20 +425,13 @@ async function createServer() {
 
     const webhookConfigured = Boolean(getValidatedWebhookUrl());
     const webhookDelivered = webhookConfigured ? await forwardInquiryToWebhook(record) : false;
+    const emailDelivered = await sendInquiryNotification(record);
     const fileSaved = persistInquiryToFile(record);
 
-    if (webhookConfigured && !webhookDelivered && !fileSaved) {
-      res.status(502).json({
-        ok: false,
-        error: 'Unable to record your inquiry right now. Please try again shortly.',
-      });
-      return;
-    }
-
-    if (!fileSaved && !webhookDelivered) {
+    if (!fileSaved && !webhookDelivered && !emailDelivered) {
       res.status(503).json({
         ok: false,
-        error: 'Inquiry storage is temporarily unavailable. Please try again shortly.',
+        error: 'Inquiry delivery is temporarily unavailable. Please try again shortly.',
       });
       return;
     }
