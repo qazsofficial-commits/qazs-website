@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: qazs-web
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.21.1
+      - key: APP_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: INQUIRY_WEBHOOK_URL
+        sync: false
+      - key: INQUIRY_WEBHOOK_SECRET
+        sync: false
