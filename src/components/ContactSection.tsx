@@ -42,6 +42,7 @@ interface ContactSectionProps {
 interface FormState {
   fullName: string;
   email: string;
+  phone: string;
   company: string;
   service: string;
   budget: string;
@@ -54,6 +55,7 @@ interface FormState {
 interface FieldErrors {
   fullName?: string;
   email?: string;
+  phone?: string;
   service?: string;
   budget?: string;
   expectedTimeline?: string;
@@ -96,6 +98,7 @@ export function ContactSection({
   const [form, setForm] = useState<FormState>({
     fullName: '',
     email: '',
+    phone: '',
     company: '',
     service: initialService,
     budget: initialBudget,
@@ -157,6 +160,10 @@ export function ContactSection({
     }
     if (!EMAIL_PATTERN.test(values.email.trim())) {
       next.email = 'Please enter a valid work or personal email address.';
+    }
+    const phoneDigits = values.phone.replace(/\\D/g, '');
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      next.phone = 'Please enter a valid mobile number (10–15 digits).';
     }
     if (
       !values.service ||
@@ -288,6 +295,7 @@ export function ContactSection({
         body: JSON.stringify({
           fullName: form.fullName.trim(),
           email: form.email.trim(),
+          phone: form.phone.trim(),
           company: form.company.trim(),
           service: form.service,
           budget: form.budget,
@@ -330,6 +338,7 @@ export function ContactSection({
       setForm({
         fullName: '',
         email: '',
+        phone: '',
         company: '',
         service: '',
         budget: '',
@@ -628,6 +637,36 @@ export function ContactSection({
                       </p>
                     )}
                   </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-phone"
+                    className="block text-xs font-medium text-[#A6B4CA] mb-2"
+                  >
+                    Mobile Number <span className="text-[#59A5FF]">*</span>
+                  </label>
+                  <input
+                    id="contact-phone"
+                    name="phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    required
+                    maxLength={20}
+                    value={form.phone}
+                    onChange={handleChange}
+                    placeholder="+91 98765 43210"
+                    aria-invalid={Boolean(errors.phone)}
+                    aria-describedby={errors.phone ? 'err-phone' : undefined}
+                    className={`${inputBase} ${errors.phone ? 'border-red-400/70' : 'border-white/10'}`}
+                  />
+                  {errors.phone && (
+                    <p id="err-phone" className="mt-1.5 flex items-center gap-1.5 text-xs text-red-300">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{errors.phone}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
