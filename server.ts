@@ -52,6 +52,7 @@ interface StoredInquiry {
   receivedAt: string;
   fullName: string;
   email: string;
+  phone: string;
   company: string;
   service: string;
   budget: string;
@@ -168,6 +169,7 @@ async function sendInquiryNotification(inquiry: StoredInquiry): Promise<boolean>
     receivedAt: escapeHtml(inquiry.receivedAt),
     fullName: escapeHtml(inquiry.fullName),
     email: escapeHtml(inquiry.email),
+    phone: escapeHtml(inquiry.phone),
     company: escapeHtml(inquiry.company || 'Not provided'),
     service: escapeHtml(inquiry.service),
     budget: escapeHtml(inquiry.budget),
@@ -194,6 +196,7 @@ async function sendInquiryNotification(inquiry: StoredInquiry): Promise<boolean>
           `Received: ${inquiry.receivedAt}`,
           `Name: ${inquiry.fullName}`,
           `Email: ${inquiry.email}`,
+          `Mobile: ${inquiry.phone}`,
           `Company: ${inquiry.company || 'Not provided'}`,
           `Service: ${inquiry.service}`,
           `Budget: ${inquiry.budget}`,
@@ -202,7 +205,7 @@ async function sendInquiryNotification(inquiry: StoredInquiry): Promise<boolean>
           'Project details:',
           inquiry.message,
         ].join('\n'),
-        htmlContent: `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#142039"><h2>New QAZS project inquiry</h2><p><strong>Reference:</strong> ${e.referenceId}</p><p><strong>Received:</strong> ${e.receivedAt}</p><hr><p><strong>Name:</strong> ${e.fullName}</p><p><strong>Email:</strong> ${e.email}</p><p><strong>Company:</strong> ${e.company}</p><p><strong>Service:</strong> ${e.service}</p><p><strong>Budget:</strong> ${e.budget}</p><p><strong>Timeline:</strong> ${e.timeline}</p><h3>Project details</h3><p>${e.message}</p></body></html>`,
+        htmlContent: `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#142039"><h2>New QAZS project inquiry</h2><p><strong>Reference:</strong> ${e.referenceId}</p><p><strong>Received:</strong> ${e.receivedAt}</p><hr><p><strong>Name:</strong> ${e.fullName}</p><p><strong>Email:</strong> ${e.email}</p><p><strong>Mobile:</strong> ${e.phone}</p><p><strong>Company:</strong> ${e.company}</p><p><strong>Service:</strong> ${e.service}</p><p><strong>Budget:</strong> ${e.budget}</p><p><strong>Timeline:</strong> ${e.timeline}</p><h3>Project details</h3><p>${e.message}</p></body></html>`,
       }),
       signal: AbortSignal.timeout(8000),
     });
@@ -348,6 +351,7 @@ async function createServer() {
 
     const fullName = sanitizeText(body.fullName, 120);
     const email = sanitizeText(body.email, 160).toLowerCase();
+    const phone = sanitizeText(body.phone, 24);
     const company = sanitizeText(body.company, 120);
     const service = sanitizeText(body.service, 80);
     const budget = sanitizeText(body.budget, 60);
@@ -362,6 +366,10 @@ async function createServer() {
     }
     if (!EMAIL_REGEX.test(email)) {
       fieldErrors.email = 'Please enter a valid email address.';
+    }
+    const phoneDigits = phone.replace(/\\D/g, '');
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      fieldErrors.phone = 'Please enter a valid mobile number (10–15 digits).';
     }
     if (!ALLOWED_SERVICES.has(service)) {
       fieldErrors.service = 'Please select a valid service option.';
@@ -415,6 +423,7 @@ async function createServer() {
       receivedAt,
       fullName,
       email,
+      phone,
       company,
       service,
       budget,
