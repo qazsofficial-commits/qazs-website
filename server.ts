@@ -367,7 +367,7 @@ async function createServer() {
     if (!EMAIL_REGEX.test(email)) {
       fieldErrors.email = 'Please enter a valid email address.';
     }
-    const phoneDigits = phone.replace(/\\D/g, '');
+    const phoneDigits = phone.replace(/\D/g, '');
     if (phoneDigits.length < 10 || phoneDigits.length > 15) {
       fieldErrors.phone = 'Please enter a valid mobile number (10–15 digits).';
     }
