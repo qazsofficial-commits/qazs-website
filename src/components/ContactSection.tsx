@@ -161,7 +161,7 @@ export function ContactSection({
     if (!EMAIL_PATTERN.test(values.email.trim())) {
       next.email = 'Please enter a valid work or personal email address.';
     }
-    const phoneDigits = values.phone.replace(/\\D/g, '');
+    const phoneDigits = values.phone.replace(/\D/g, '');
     if (phoneDigits.length < 10 || phoneDigits.length > 15) {
       next.phone = 'Please enter a valid mobile number (10–15 digits).';
     }
