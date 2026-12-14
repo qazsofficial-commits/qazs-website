@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+﻿import { useRef } from 'react';
 import { motion, useScroll, useTransform, useReducedMotion } from 'motion/react';
 import { ArrowRight, ArrowDown } from 'lucide-react';
 import { HeroSculpture3D } from './HeroSculpture3D';
@@ -41,7 +41,7 @@ export function HeroSection({
       ref={heroRef}
       id="home"
       aria-label="QAZS Hero"
-      className="relative min-h-[100svh] flex items-center pt-24 pb-14 lg:pt-24 lg:pb-12 overflow-hidden bg-[#080E1B]"
+      className="relative min-h-[100svh] flex items-center pt-24 pb-14 lg:pt-24 lg:pb-12 overflow-x-clip overflow-y-visible bg-[#080E1B]"
     >
       {/* Architectural coordinate grid with scroll depth */}
       <motion.div
@@ -49,7 +49,45 @@ export function HeroSection({
         className="pointer-events-none absolute inset-0 qazs-grid-bg opacity-60 will-change-transform [mask-image:radial-gradient(ellipse_78%_70%_at_58%_45%,#000_25%,transparent_82%)]"
         aria-hidden="true"
       />
+      {/* QAZS CLEAN DIGITAL BACKGROUND */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[1] overflow-hidden"
+      >
+        {/* Left-side circuit architecture */}
+        <svg
+          viewBox="0 0 1600 1000"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full"
+        >
+          <g fill="none" stroke="#398BFF" strokeWidth="1.2" opacity="0.25">
+            <path d="M0 180 H140 V240 H260 V310 H430" />
+            <path d="M0 430 H100 V390 H220 V470 H390" />
+            <path d="M0 760 H140 V700 H260 V780 H430" />
+            <path d="M500 0 V100 H570 V155 H650" />
+            <path d="M850 0 V90 H790 V145 H720" />
+          </g>
 
+          <g fill="#69BDFF">
+            <circle cx="260" cy="310" r="3" />
+            <circle cx="220" cy="470" r="3" />
+            <circle cx="260" cy="780" r="3" />
+            <circle cx="570" cy="155" r="3" />
+          </g>
+        </svg>
+
+        {/* Soft energy field behind the 3D sculpture */}
+        <div className="absolute right-[-5%] top-[18%] h-[65%] w-[65%] rounded-full bg-[radial-gradient(ellipse,rgba(37,112,255,0.15)_0%,rgba(30,91,190,0.07)_42%,transparent_72%)]" />
+
+        {/* Elegant holographic rings */}
+        <div className="absolute right-[7%] top-[29%] h-[42%] w-[48%] rounded-[50%] border border-[#59A5FF]/10 rotate-[-12deg]" />
+        <div className="absolute right-[11%] top-[34%] h-[34%] w-[42%] rounded-[50%] border border-[#59A5FF]/10 rotate-[9deg]" />
+
+        {/* Small floating energy points */}
+        <div className="absolute right-[17%] top-[28%] h-1.5 w-1.5 rounded-full bg-[#70C8FF] shadow-[0_0_12px_4px_rgba(75,160,255,0.4)] animate-pulse" />
+        <div className="absolute right-[45%] top-[43%] h-1 w-1 rounded-full bg-[#70C8FF] shadow-[0_0_10px_3px_rgba(75,160,255,0.4)] animate-pulse" />
+        <div className="absolute right-[12%] top-[69%] h-1.5 w-1.5 rounded-full bg-[#70C8FF] shadow-[0_0_12px_4px_rgba(75,160,255,0.35)] animate-pulse" />
+      </div>
       {/* Cinematic top-right electric-blue light bloom */}
       <motion.div
         style={{ y: haloTopY }}
@@ -72,13 +110,13 @@ export function HeroSection({
 
       <motion.div
         style={{ opacity: heroOpacity }}
-        className="relative z-10 max-w-[1280px] mx-auto w-full px-5 sm:px-8"
+        className="relative z-10 max-w-[1480px] mx-auto w-full px-6 sm:px-10 lg:px-12"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-4 items-center">
           {/* Left Column: Masked Cinematic Headline & Actions */}
           <motion.div
             style={{ y: textY }}
-            className="lg:col-span-6 space-y-7 will-change-transform"
+            className="lg:col-span-5 space-y-7 will-change-transform"
           >
             <motion.p
               initial={prefersReduced ? false : { opacity: 0, y: 12 }}
@@ -145,7 +183,7 @@ export function HeroSection({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.95, delay: 0.14, ease: QAZS_EASE }}
             style={{ y: sculptureY, scale: sculptureScale }}
-            className="lg:col-span-6 flex flex-col items-center will-change-transform"
+            className="relative z-20 lg:col-span-7 flex flex-col items-center will-change-transform"
           >
             <HeroSculpture3D />
           </motion.div>
@@ -174,3 +212,9 @@ export function HeroSection({
     </section>
   );
 }
+
+
+
+
+
+

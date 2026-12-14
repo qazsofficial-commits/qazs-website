@@ -1,4 +1,5 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
+import { ChristmasOfferBanner } from './ChristmasOfferBanner';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Check, ArrowRight, Info } from 'lucide-react';
@@ -70,14 +71,14 @@ function ServicePricingCard({
           </p>
           <p className="font-mono text-2xl sm:text-[28px] font-semibold text-white tracking-tight tabular-nums mt-0.5">
             <AnimatedNumber
-              prefix="₹"
+              prefix="â‚¹"
               value={service.numericPrice}
               suffix={service.priceSuffix ?? ''}
               durationMs={850}
             />
           </p>
           <p className="text-xs text-[#A6B4CA] mt-1">
-            Introductory estimate · Final quote after discovery
+            Introductory estimate Â· Final quote after discovery
           </p>
         </div>
 
@@ -116,7 +117,7 @@ function ServicePricingCard({
           data-cursor="nav"
           className="block text-center text-xs text-[#A6B4CA] hover:text-[#59A5FF] transition-colors py-1"
         >
-          Inspect full service scope →
+          Inspect full service scope â†’
         </Link>
       </div>
     </motion.div>
@@ -175,7 +176,7 @@ export function PricingSection({
                 SELECT CATEGORY
               </p>
               <h2 className="font-display text-xl sm:text-2xl font-bold text-white tracking-[-0.02em]">
-                All 12 Services — Introductory INR Estimates
+                All 12 Services â€” Introductory INR Estimates
               </h2>
             </div>
           )}
@@ -295,25 +296,25 @@ export function PricingSection({
                       <th className="py-4 px-5 text-sm font-semibold text-white">
                         Website Development
                         <span className="block font-mono text-xs text-[#59A5FF] mt-0.5 tabular-nums">
-                          Starting at ₹4,999
+                          Starting at â‚¹4,999
                         </span>
                       </th>
                       <th className="py-4 px-5 text-sm font-semibold text-white">
                         Business Website
                         <span className="block font-mono text-xs text-[#59A5FF] mt-0.5 tabular-nums">
-                          Starting at ₹9,999
+                          Starting at â‚¹9,999
                         </span>
                       </th>
                       <th className="py-4 px-5 text-sm font-semibold text-white">
                         E-commerce
                         <span className="block font-mono text-xs text-[#59A5FF] mt-0.5 tabular-nums">
-                          Starting at ₹19,999
+                          Starting at â‚¹19,999
                         </span>
                       </th>
                       <th className="py-4 px-5 text-sm font-semibold text-white">
                         Web Application
                         <span className="block font-mono text-xs text-[#59A5FF] mt-0.5 tabular-nums">
-                          Starting at ₹24,999
+                          Starting at â‚¹24,999
                         </span>
                       </th>
                     </tr>
@@ -346,14 +347,16 @@ export function PricingSection({
               </div>
               <div className="px-6 py-4 bg-[#080E1B]/50 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
                 <p className="text-xs text-[#A6B4CA]">
-                  Looking for Mobile Apps (₹39,999), Custom Software (₹29,999), AI Automation
-                  (₹7,999), UI/UX Design (₹4,999), API Integration (₹4,999), SEO (₹3,999),
-                  Branding (₹2,999), or Maintenance (₹1,499/mo)? Switch tabs above.
+                  Looking for Mobile Apps (â‚¹39,999), Custom Software (â‚¹29,999), AI Automation
+                  (â‚¹7,999), UI/UX Design (â‚¹4,999), API Integration (â‚¹4,999), SEO (â‚¹3,999),
+                  Branding (â‚¹2,999), or Maintenance (â‚¹1,499/mo)? Switch tabs above.
                 </p>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
+
+        <ChristmasOfferBanner />
 
         {/* Custom Quote CTA & Explicit Third-Party Expenses */}
         <SectionReveal
@@ -405,7 +408,7 @@ export function PricingSection({
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-[#A6B4CA]">
                 {THIRD_PARTY_EXPENSES.map((expense) => (
                   <li key={expense} className="flex items-start gap-2">
-                    <span className="text-[#59A5FF] mt-0.5">·</span>
+                    <span className="text-[#59A5FF] mt-0.5">Â·</span>
                     <span>{expense}</span>
                   </li>
                 ))}
@@ -417,3 +420,4 @@ export function PricingSection({
     </section>
   );
 }
+

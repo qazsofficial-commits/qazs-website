@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { NAV_ITEMS, SERVICES } from '../data/siteData';
 import { SectionReveal } from './ScrollMotion';
@@ -41,7 +41,7 @@ export function Footer() {
   const highlightedServices = SERVICES.slice(0, 6);
 
   return (
-    <footer className="bg-[#080E1B] border-t border-white/10 pt-16 pb-10">
+    <footer className="bg-[#080E1B] border-t border-white/10 pt-10 pb-10">
       <SectionReveal yOffset={18} className="max-w-[1280px] mx-auto px-5 sm:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-14 border-b border-white/10">
           {/* Brand Column */}
@@ -100,7 +100,7 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Services — Curated Direct Route Links */}
+          {/* Services â€” Curated Direct Route Links */}
           <div className="lg:col-span-3 space-y-4">
             <h3 className="font-display text-xs font-semibold tracking-[0.18em] text-white">
               SERVICES
@@ -193,12 +193,21 @@ export function Footer() {
         </div>
 
         <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#A6B4CA]">
-          <p>© {new Date().getFullYear()} QAZS. All rights reserved.</p>
+          <p>Â© {new Date().getFullYear()} QAZS. All rights reserved.</p>
           <p>
             Introductory pricing estimates exclude third-party hosting, domain, and API fees.
           </p>
         </div>
       </SectionReveal>
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 mt-5 text-center">
+        <p className="text-[11px] tracking-[0.16em] text-[#8FA2BD]">
+          ✦ &nbsp; MERRY CHRISTMAS FROM THE QAZS TEAM &nbsp; ✦
+        </p>
+      </div>
     </footer>
   );
 }
+
+
+
+

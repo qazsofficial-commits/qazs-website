@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { MotionConfig, AnimatePresence, motion } from 'motion/react';
+import { ChristmasEffects } from './components/ChristmasEffects';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { InteractionLayer } from './components/InteractionLayer';
@@ -58,6 +59,7 @@ export default function App() {
           )}
         </AnimatePresence>
 
+        <ChristmasEffects />
         <ScrollChrome />
         <InteractionLayer />
         <Navbar />
@@ -149,3 +151,4 @@ export default function App() {
     </MotionConfig>
   );
 }
+

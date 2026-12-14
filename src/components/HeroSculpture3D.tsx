@@ -1,647 +1,309 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 interface HeroSculpture3DProps {
   compact?: boolean;
 }
 
-function detectSoftwareGl(): { supported: boolean; isSoftwareGl: boolean } {
-  try {
-    const probeCanvas = document.createElement('canvas');
-    const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
-    if (!gl) {
-      return { supported: false, isSoftwareGl: true };
-    }
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) || '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    const isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-    return { supported: true, isSoftwareGl };
-  } catch {
-    return { supported: false, isSoftwareGl: true };
-  }
-}
-
-function createContactShadowTexture(): THREE.CanvasTexture {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const grad = ctx.createRadialGradient(
-      size / 2,
-      size / 2,
-      size * 0.04,
-      size / 2,
-      size / 2,
-      size * 0.48
-    );
-    grad.addColorStop(0, 'rgba(20, 42, 84, 0.55)');
-    grad.addColorStop(0.45, 'rgba(8, 14, 27, 0.35)');
-    grad.addColorStop(1, 'rgba(8, 14, 27, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function CssFallbackSculpture() {
+function Fallback() {
   return (
-    <div
-      className="relative w-full h-full flex items-center justify-center select-none overflow-hidden"
-      aria-hidden="true"
-    >
-      <div
-        className="relative w-[290px] h-[290px] sm:w-[360px] sm:h-[360px] flex items-center justify-center"
-        style={{ perspective: '1000px' }}
-      >
-        <div className="absolute inset-8 rounded-full bg-[radial-gradient(circle_at_50%_45%,rgba(52,120,246,0.22),rgba(8,14,27,0)_70%)]" />
-        <div className="absolute w-[250px] h-[250px] sm:w-[310px] sm:h-[310px] rounded-full border border-[#59A5FF]/30 animate-qazs-orbit-slow" />
-        <div className="absolute w-[200px] h-[200px] sm:w-[250px] sm:h-[250px] rounded-full border border-white/15 animate-qazs-orbit-reverse" />
-        <div className="relative w-28 h-28 sm:w-36 sm:h-36 animate-qazs-float-core">
-          <svg viewBox="0 0 160 160" className="w-full h-full drop-shadow-[0_18px_36px_rgba(52,120,246,0.3)]">
-            <defs>
-              <linearGradient id="qazsFacetA" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#59A5FF" stopOpacity="0.9" />
-                <stop offset="50%" stopColor="#142039" stopOpacity="0.95" />
-                <stop offset="100%" stopColor="#080E1B" stopOpacity="1" />
-              </linearGradient>
-              <linearGradient id="qazsFacetB" x1="1" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#3478F6" stopOpacity="0.2" />
-              </linearGradient>
-            </defs>
-            <polygon
-              points="80,12 140,46 140,114 80,148 20,114 20,46"
-              fill="url(#qazsFacetA)"
-              stroke="#59A5FF"
-              strokeOpacity="0.55"
-              strokeWidth="1.2"
-            />
-            <polygon
-              points="80,12 140,46 80,80 20,46"
-              fill="url(#qazsFacetB)"
-              stroke="#FFFFFF"
-              strokeOpacity="0.25"
-              strokeWidth="0.9"
-            />
-            <line x1="80" y1="80" x2="80" y2="148" stroke="#59A5FF" strokeOpacity="0.45" strokeWidth="1" />
-            <circle cx="80" cy="80" r="10" fill="#3478F6" fillOpacity="0.7" />
-          </svg>
+    <div className="relative flex h-full w-full items-center justify-center">
+      <div className="absolute h-64 w-64 rounded-full bg-sky-500/15 blur-3xl" />
+      <div className="relative grid h-56 w-56 place-items-center rounded-[42px] border border-sky-300/40 bg-gradient-to-br from-sky-300/20 via-blue-900/60 to-slate-950 shadow-[0_0_90px_rgba(42,130,255,.25)]">
+        <div className="absolute inset-3 rounded-[32px] border border-white/10" />
+        <div className="text-center">
+          <div className="text-5xl font-black tracking-[-.12em] text-white">Q.</div>
+          <div className="mt-3 text-[9px] font-bold tracking-[.24em] text-sky-200">DIGITAL ENGINEERING</div>
         </div>
-        <div className="absolute bottom-6 w-48 h-6 rounded-full bg-[#3478F6]/15 blur-xl" />
       </div>
     </div>
   );
 }
 
-// Reusable math objects outside render loop to guarantee zero per-frame allocations
-const _dummy = new THREE.Object3D();
-const _particleColor = new THREE.Color();
-
 export function HeroSculpture3D({ compact = false }: HeroSculpture3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const canvasMountRef = useRef<HTMLDivElement>(null);
-  const [webglFailed, setWebglFailed] = useState(false);
+  const mountRef = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
-    const mount = canvasMountRef.current;
+    const mount = mountRef.current;
     if (!container || !mount) return;
-
-    const { supported, isSoftwareGl } = detectSoftwareGl();
-    if (!supported) {
-      setWebglFailed(true);
-      return;
-    }
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isMobileViewport = window.innerWidth < 768 || compact;
 
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
         alpha: true,
+        antialias: window.innerWidth > 700,
         powerPreference: 'high-performance',
       });
     } catch {
-      setWebglFailed(true);
+      setFailed(true);
       return;
     }
 
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.2 : 1.6));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, isMobileViewport ? 1.5 : 2));
-    renderer.shadowMap.enabled = !isSoftwareGl && !isMobileViewport;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMappingExposure = 1.18;
     renderer.setClearColor(0x000000, 0);
-
-    const width = Math.max(container.clientWidth, 300);
-    const height = Math.max(container.clientHeight, 300);
-    renderer.setSize(width, height);
-    renderer.domElement.style.display = 'block';
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
-    mount.innerHTML = '';
-    mount.appendChild(renderer.domElement);
+    Object.assign(renderer.domElement.style, { display: 'block', width: '100%', height: '100%' });
+    mount.replaceChildren(renderer.domElement);
 
     const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    camera.position.set(0, 0, 9.2);
 
-    // Procedural Studio RoomEnvironment for crisp metallic and optical glass reflections
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = envTarget.texture;
-    pmremGenerator.dispose();
+    scene.add(new THREE.HemisphereLight(0xc5e4ff, 0x07101e, 2.1));
+    const key = new THREE.DirectionalLight(0xffffff, 3.2);
+    key.position.set(-4, 5, 7);
+    scene.add(key);
+    const cyanLight = new THREE.PointLight(0x26c6ff, 42, 13);
+    cyanLight.position.set(-2.5, 1.5, 3.5);
+    scene.add(cyanLight);
+    const blueLight = new THREE.PointLight(0x315cff, 48, 15);
+    blueLight.position.set(3, -1, -2);
+    scene.add(blueLight);
 
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
-    camera.position.set(0, 0.25, isMobileViewport ? 7.4 : 6.6);
-    camera.lookAt(0, 0, 0);
+    const root = new THREE.Group();
+    scene.add(root);
 
-    // Balanced Studio 3-Point + Hemisphere Lighting Rig
-    const hemiLight = new THREE.HemisphereLight(0x8ec5ff, 0x080e1b, 0.9);
-    scene.add(hemiLight);
+    const glass = new THREE.MeshPhysicalMaterial({
+      color: 0x6caeff, metalness: 0.55, roughness: 0.12,
+      transmission: 0.18, thickness: 1.1, transparent: true, opacity: 0.78,
+      clearcoat: 1, clearcoatRoughness: 0.08,
+    });
+    const darkGlass = new THREE.MeshPhysicalMaterial({
+      color: 0x071a35, metalness: 0.82, roughness: 0.19,
+      clearcoat: 1, clearcoatRoughness: 0.12,
+    });
+    const edge = new THREE.MeshBasicMaterial({ color: 0x54caff });
+    const glow = new THREE.MeshBasicMaterial({ color: 0x247dff });
+    const white = new THREE.MeshStandardMaterial({ color: 0xd7efff, metalness: 0.8, roughness: 0.18 });
 
-    const keyLight = new THREE.DirectionalLight(0xfff4ea, 2.2);
-    keyLight.position.set(4.5, 5.5, 5.0);
-    if (!isSoftwareGl && !isMobileViewport) {
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
-      keyLight.shadow.camera.near = 1;
-      keyLight.shadow.camera.far = 18;
-      keyLight.shadow.camera.left = -4;
-      keyLight.shadow.camera.right = 4;
-      keyLight.shadow.camera.top = 4;
-      keyLight.shadow.camera.bottom = -4;
-      keyLight.shadow.bias = -0.0005;
-      keyLight.shadow.normalBias = 0.02;
+    // A floating architectural portal: no laptop, device mockups, cards or circuit traces.
+    const portal = new THREE.Group();
+    root.add(portal);
+
+    const outer = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.075, 18, 160), edge);
+    outer.scale.set(1, 1.13, 1);
+    portal.add(outer);
+
+    const inner = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.025, 12, 140), white);
+    inner.scale.set(1, 1.13, 1);
+    inner.position.z = 0.12;
+    portal.add(inner);
+
+    const verticalRing = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.035, 14, 120), glow);
+    verticalRing.rotation.y = Math.PI / 2.6;
+    verticalRing.rotation.x = 0.25;
+    verticalRing.scale.set(0.82, 1.22, 1);
+    portal.add(verticalRing);
+
+    const core = new THREE.Group();
+    portal.add(core);
+    const crystal = new THREE.Mesh(new THREE.IcosahedronGeometry(0.92, 1), glass);
+    crystal.rotation.set(0.2, 0.25, 0.1);
+    core.add(crystal);
+
+    const coreInner = new THREE.Mesh(new THREE.OctahedronGeometry(0.57, 1), darkGlass);
+    coreInner.rotation.set(0.3, 0.1, 0.2);
+    core.add(coreInner);
+
+    const emblemCanvas = document.createElement('canvas');
+    emblemCanvas.width = 512;
+    emblemCanvas.height = 512;
+    const ctx = emblemCanvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, 512, 512);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = '#56caff';
+      ctx.shadowBlur = 28;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 190px Arial';
+      ctx.fillText('Q', 256, 250);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#9edcff';
+      ctx.font = 'bold 25px Arial';
+      ctx.fillText('QAZS', 256, 390);
     }
-    scene.add(keyLight);
-
-    const electricRimLight = new THREE.PointLight(0x3478f6, 14, 18, 2);
-    electricRimLight.position.set(-3.4, 1.4, 2.8);
-    scene.add(electricRimLight);
-
-    const backCoolRim = new THREE.DirectionalLight(0x59a5ff, 1.6);
-    backCoolRim.position.set(-3.5, -2.0, -4.5);
-    scene.add(backCoolRim);
-
-    // Track disposable resources
-    const geometries: THREE.BufferGeometry[] = [];
-    const materials: THREE.Material[] = [];
-    const textures: THREE.Texture[] = [];
-
-    // Materials library (distinct metalness & roughness steps >= 0.25)
-    const darkTitaniumMat = new THREE.MeshPhysicalMaterial({
-      color: 0x16243f,
-      metalness: 0.94,
-      roughness: 0.18,
-      anisotropy: 0.7,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.16,
-    });
-
-    const satinSlateMat = new THREE.MeshStandardMaterial({
-      color: 0x1b2b4a,
-      metalness: 0.68,
-      roughness: 0.48,
-    });
-
-    const brushedAlloyMat = new THREE.MeshPhysicalMaterial({
-      color: 0xc9dbf5,
-      metalness: 0.96,
-      roughness: 0.14,
-      anisotropy: 0.85,
-      clearcoat: 0.35,
-    });
-
-    const opticalGlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x9ac8ff,
-      metalness: 0.04,
-      roughness: 0.06,
-      transmission: isSoftwareGl ? 0 : 0.86,
-      transparent: true,
-      opacity: isSoftwareGl ? 0.34 : 1,
-      ior: 1.56,
-      thickness: 1.2,
-      attenuationColor: new THREE.Color(0x3478f6),
-      attenuationDistance: 2.2,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
-      depthWrite: false,
-    });
-
-    const electricAccentMat = new THREE.MeshStandardMaterial({
-      color: 0x59a5ff,
-      emissive: 0x3478f6,
-      emissiveIntensity: 1.45,
-      metalness: 0.3,
-      roughness: 0.2,
-    });
-
-    const wireframeAccentMat = new THREE.LineBasicMaterial({
-      color: 0x59a5ff,
-      transparent: true,
-      opacity: 0.42,
-    });
-
-    materials.push(
-      darkTitaniumMat,
-      satinSlateMat,
-      brushedAlloyMat,
-      opticalGlassMat,
-      electricAccentMat,
-      wireframeAccentMat
+    const emblemTexture = new THREE.CanvasTexture(emblemCanvas);
+    emblemTexture.colorSpace = THREE.SRGBColorSpace;
+    const emblem = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.9, 0.9),
+      new THREE.MeshBasicMaterial({ map: emblemTexture, transparent: true, depthWrite: false })
     );
+    emblem.position.z = 0.72;
+    core.add(emblem);
 
-    // Master Sculpture Assembly (Composite 10+ Part Architectural Group)
-    const sculptureRoot = new THREE.Group();
-    scene.add(sculptureRoot);
-
-    // 1. Primary Silhouette: Machined Titanium Core
-    const coreGroup = new THREE.Group();
-    sculptureRoot.add(coreGroup);
-
-    const innerIcosaGeo = new THREE.IcosahedronGeometry(0.92, 0);
-    geometries.push(innerIcosaGeo);
-    const innerCoreMesh = new THREE.Mesh(innerIcosaGeo, darkTitaniumMat);
-    innerCoreMesh.castShadow = !isSoftwareGl;
-    innerCoreMesh.receiveShadow = !isSoftwareGl;
-    coreGroup.add(innerCoreMesh);
-
-    // Precision Wireframe Cage around Core
-    const cageGeo = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.16, 0));
-    geometries.push(cageGeo);
-    const cageLines = new THREE.LineSegments(cageGeo, wireframeAccentMat);
-    coreGroup.add(cageLines);
-
-    // Optical Crystal Faceted Outer Shell
-    const glassShellGeo = new THREE.OctahedronGeometry(1.36, 0);
-    geometries.push(glassShellGeo);
-    const glassShellMesh = new THREE.Mesh(glassShellGeo, opticalGlassMat);
-    glassShellMesh.renderOrder = 2;
-    coreGroup.add(glassShellMesh);
-
-    // Glowing Inner Equatorial Precision Core Ring
-    const coreFilamentGeo = new THREE.TorusGeometry(0.56, 0.025, 16, 64);
-    geometries.push(coreFilamentGeo);
-    const coreFilament = new THREE.Mesh(coreFilamentGeo, electricAccentMat);
-    coreFilament.rotation.x = Math.PI / 2;
-    coreGroup.add(coreFilament);
-
-    // 2. Secondary Read: Three Interlocking Machined Gyroscopic Rings with Nodes
-    const ringAssembly1 = new THREE.Group();
-    const ringAssembly2 = new THREE.Group();
-    const ringAssembly3 = new THREE.Group();
-    sculptureRoot.add(ringAssembly1, ringAssembly2, ringAssembly3);
-
-    // Outer Satin Structural Ring
-    const outerRingGeo = new THREE.TorusGeometry(2.05, 0.042, 20, 96);
-    geometries.push(outerRingGeo);
-    const outerRing = new THREE.Mesh(outerRingGeo, satinSlateMat);
-    outerRing.castShadow = !isSoftwareGl;
-    ringAssembly1.add(outerRing);
-
-    // Outer Ring Machined Alloy Collar Arcs / Brackets (4 cardinal mounts)
-    const bracketGeo = new THREE.BoxGeometry(0.24, 0.11, 0.14);
-    geometries.push(bracketGeo);
-    for (let i = 0; i < 4; i++) {
-      const angle = (i * Math.PI) / 2;
-      const bracket = new THREE.Mesh(bracketGeo, brushedAlloyMat);
-      bracket.position.set(Math.cos(angle) * 2.05, Math.sin(angle) * 2.05, 0);
-      bracket.rotation.z = angle;
-      ringAssembly1.add(bracket);
-    }
-    ringAssembly1.rotation.set(0.68, 0.32, 0.15);
-
-    // Mid Polished Titanium Precision Ring
-    const midRingGeo = new THREE.TorusGeometry(1.72, 0.026, 18, 96);
-    geometries.push(midRingGeo);
-    const midRing = new THREE.Mesh(midRingGeo, brushedAlloyMat);
-    ringAssembly2.add(midRing);
-
-    // Electric Blue Telemetry Accent Nodes on Mid Ring
-    const nodeGeo = new THREE.OctahedronGeometry(0.085, 0);
-    geometries.push(nodeGeo);
-    for (let i = 0; i < 3; i++) {
-      const angle = (i * Math.PI * 2) / 3;
-      const node = new THREE.Mesh(nodeGeo, electricAccentMat);
-      node.position.set(Math.cos(angle) * 1.72, Math.sin(angle) * 1.72, 0);
-      ringAssembly2.add(node);
-    }
-    ringAssembly2.rotation.set(-0.85, 0.62, -0.2);
-
-    // Inner Architectural Hairline Ring
-    const innerRingGeo = new THREE.TorusGeometry(1.48, 0.014, 14, 80);
-    geometries.push(innerRingGeo);
-    const innerRing = new THREE.Mesh(innerRingGeo, electricAccentMat);
-    ringAssembly3.add(innerRing);
-    ringAssembly3.rotation.set(1.15, -0.45, 0.55);
-
-    // 3. Accent Detail: Orbiting Chamfered Geometric Satellites
-    const satelliteGroup = new THREE.Group();
-    sculptureRoot.add(satelliteGroup);
-
-    const monolithGeo = new THREE.BoxGeometry(0.22, 0.54, 0.22);
-    const crystalGeo = new THREE.OctahedronGeometry(0.22, 0);
-    geometries.push(monolithGeo, crystalGeo);
-
-    const satellites: { mesh: THREE.Mesh; radius: number; speed: number; phase: number; yAmp: number }[] = [
-      { mesh: new THREE.Mesh(monolithGeo, darkTitaniumMat), radius: 2.38, speed: 0.34, phase: 0.4, yAmp: 0.35 },
-      { mesh: new THREE.Mesh(crystalGeo, opticalGlassMat), radius: 2.25, speed: -0.28, phase: 2.3, yAmp: 0.42 },
-      { mesh: new THREE.Mesh(monolithGeo, brushedAlloyMat), radius: 2.52, speed: 0.24, phase: 4.1, yAmp: 0.28 },
+    // Three small satellites suggest connected services without UI panels.
+    const satellites: THREE.Group[] = [];
+    const satelliteSpecs = [
+      { angle: 0.25, radius: 2.65, y: 0.95, size: 0.22 },
+      { angle: 2.35, radius: 2.55, y: -0.72, size: 0.17 },
+      { angle: 4.55, radius: 2.72, y: 0.15, size: 0.2 },
     ];
-    satellites.forEach((sat) => {
-      sat.mesh.scale.setScalar(0.88);
-      if (sat.mesh.material === opticalGlassMat) sat.mesh.renderOrder = 3;
-      satelliteGroup.add(sat.mesh);
-    });
-
-    // 4. Floating Instanced Particle Field (72 crisp geometric motes)
-    const particleCount = isMobileViewport ? 42 : 72;
-    const particleGeo = new THREE.OctahedronGeometry(0.028, 0);
-    const particleMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: 0x3478f6,
-      emissiveIntensity: 0.9,
-      roughness: 0.25,
-      metalness: 0.4,
-    });
-    geometries.push(particleGeo);
-    materials.push(particleMat);
-
-    const particleMesh = new THREE.InstancedMesh(particleGeo, particleMat, particleCount);
-    particleMesh.frustumCulled = false;
-
-    const particleSeeds = Array.from({ length: particleCount }, (_, idx) => {
-      const goldenAngle = idx * 2.3999632;
-      const radius = 1.9 + ((idx * 37) % 100) / 55;
-      const yBase = (((idx * 53) % 100) / 100 - 0.5) * 3.4;
-      const scale = 0.72 + ((idx * 29) % 30) / 100;
-      const speed = 0.08 + ((idx * 17) % 20) / 140;
-      return { angle: goldenAngle, radius, yBase, scale, speed };
-    });
-
-    particleSeeds.forEach((seed, idx) => {
-      _dummy.position.set(
-        Math.cos(seed.angle) * seed.radius,
-        seed.yBase,
-        Math.sin(seed.angle) * seed.radius
+    satelliteSpecs.forEach((spec, i) => {
+      const group = new THREE.Group();
+      const shape = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(spec.size, 1),
+        i === 1 ? white : (i === 2 ? glass : glow)
       );
-      _dummy.scale.setScalar(seed.scale);
-      _dummy.updateMatrix();
-      particleMesh.setMatrixAt(idx, _dummy.matrix);
-      _particleColor.setHex(idx % 3 === 0 ? 0x59a5ff : idx % 3 === 1 ? 0x3478f6 : 0xdce8fa);
-      particleMesh.setColorAt(idx, _particleColor);
+      group.add(shape);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(spec.size * 1.5, 0.012, 8, 48), edge);
+      halo.rotation.x = Math.PI / 2.4;
+      group.add(halo);
+      group.position.set(Math.cos(spec.angle) * spec.radius, spec.y, 0.1);
+      root.add(group);
+      satellites.push(group);
     });
-    particleMesh.instanceMatrix.needsUpdate = true;
-    if (particleMesh.instanceColor) particleMesh.instanceColor.needsUpdate = true;
-    particleMesh.computeBoundingSphere();
-    scene.add(particleMesh);
 
-    // 5. Soft Grounding Contact Shadow Plane
-    const shadowTex = createContactShadowTexture();
-    textures.push(shadowTex);
-    const shadowPlaneGeo = new THREE.PlaneGeometry(5.2, 5.2);
-    const shadowPlaneMat = new THREE.MeshBasicMaterial({
-      map: shadowTex,
-      transparent: true,
-      depthWrite: false,
-      opacity: 0.65,
-    });
-    geometries.push(shadowPlaneGeo);
-    materials.push(shadowPlaneMat);
-    const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
-    shadowPlane.rotation.x = -Math.PI / 2;
-    shadowPlane.position.y = -2.35;
-    scene.add(shadowPlane);
-
-    // Pre-warm shaders on GPU
-    if (!isSoftwareGl) {
-      renderer.compile(scene, camera);
+    // Floating metallic shards add silhouette and scale.
+    const shards: THREE.Mesh[] = [];
+    for (let i = 0; i < 7; i++) {
+      const shard = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.07 + (i % 3) * 0.025, 0),
+        i % 2 ? white : edge
+      );
+      const a = (i / 7) * Math.PI * 2;
+      shard.position.set(Math.cos(a) * (2.5 + (i % 2) * 0.35), Math.sin(a) * 2.0, -0.25);
+      root.add(shard);
+      shards.push(shard);
     }
 
-    // Gentle Desktop Pointer Interaction State
-    const pointerTarget = { x: 0, y: 0 };
-    const pointerCurrent = { x: 0, y: 0 };
+    // Soft, non-linear energy halo beneath the portal.
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(1.8, 0.012, 8, 160),
+      new THREE.MeshBasicMaterial({ color: 0x328dff, transparent: true, opacity: 0.55 })
+    );
+    halo.rotation.x = Math.PI / 2;
+    halo.position.y = -2.15;
+    root.add(halo);
 
-    const handlePointerMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
-      const rect = container.getBoundingClientRect();
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      pointerTarget.x = THREE.MathUtils.clamp(nx, -1, 1);
-      pointerTarget.y = THREE.MathUtils.clamp(ny, -1, 1);
-    };
+    const particleCount = compact ? 90 : 150;
+    const positions = new Float32Array(particleCount * 3);
+    for (let i = 0; i < particleCount; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 7.4;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 5.2;
+      positions[i * 3 + 2] = -2.2 - Math.random() * 2.5;
+    }
+    const particleGeometry = new THREE.BufferGeometry();
+    particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const particleMaterial = new THREE.PointsMaterial({
+      color: 0x9bdcff, size: 0.025, transparent: true, opacity: 0.68,
+      sizeAttenuation: true, depthWrite: false,
+    });
+    const particles = new THREE.Points(particleGeometry, particleMaterial);
+    root.add(particles);
 
-    const handlePointerLeave = () => {
-      pointerTarget.x = 0;
-      pointerTarget.y = 0;
-    };
-
-    window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    container.addEventListener('pointerleave', handlePointerLeave);
-
-    // ResizeObserver for crisp container responsiveness
-    const handleResize = () => {
-      if (!container) return;
-      const w = Math.max(container.clientWidth, 280);
-      const h = Math.max(container.clientHeight, 280);
-      camera.aspect = w / h;
+    const resize = () => {
+      const width = Math.max(container.clientWidth, 280);
+      const height = Math.max(container.clientHeight, 300);
+      camera.aspect = width / height;
+      camera.position.z = width < 520 ? 10.8 : width < 900 ? 9.8 : 8.8;
+      root.scale.setScalar(width < 520 ? 0.76 : width < 900 ? 0.9 : 1.05);
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      renderer.setSize(width, height);
+    };
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(container);
+    resize();
+
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+    const interactionArea = container.closest('#home') as HTMLElement | null || container;
+
+    // Track the cursor across the complete hero, including the navbar.
+    const onWindowPointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return;
+      const rect = interactionArea.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      pointer.tx = THREE.MathUtils.clamp(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1, -1, 1
+      );
+      pointer.ty = THREE.MathUtils.clamp(
+        ((event.clientY - rect.top) / rect.height) * 2 - 1, -1, 1
+      );
     };
 
-    const resizeObserver = new ResizeObserver(handleResize);
-    resizeObserver.observe(container);
+    window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
 
-    // Animation loop with Software WebGL afterDraw pacing
-    let frameId = 0;
+    let visible = true;
     let disposed = false;
-    let isVisible = true;
+    let frame = 0;
+    const visibilityObserver = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: 0.01 });
+    visibilityObserver.observe(container);
     const clock = new THREE.Clock();
 
-    const visibilityObserver = new IntersectionObserver(
-      (entries) => {
-        isVisible = entries[0]?.isIntersecting ?? true;
-      },
-      { threshold: 0.05 }
-    );
-    visibilityObserver.observe(container);
-
-    const afterDraw = (cb: () => void) => {
-      const gl = renderer.getContext() as WebGL2RenderingContext;
-      if (typeof gl.fenceSync === 'function') {
-        const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        gl.flush();
-        const poll = () => {
-          if (disposed) return;
-          const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-          if (state === gl.UNSIGNALED) {
-            frameId = window.setTimeout(poll, 5);
-          } else {
-            if (sync) gl.deleteSync(sync);
-            frameId = window.setTimeout(cb, 80);
-          }
-        };
-        frameId = window.setTimeout(poll, 5);
-      } else {
-        frameId = window.setTimeout(cb, 90);
-      }
-    };
-
-    const updateScene = (elapsed: number, delta: number) => {
-      const clampedDelta = Math.min(delta, 0.05);
-
-      // Exponentially damped pointer parallax for sculpture and camera perspective
-      pointerCurrent.x = THREE.MathUtils.damp(pointerCurrent.x, pointerTarget.x, 4.4, clampedDelta);
-      pointerCurrent.y = THREE.MathUtils.damp(pointerCurrent.y, pointerTarget.y, 4.4, clampedDelta);
-
-      const motionFactor = reducedMotion ? 0 : 1;
-
-      camera.position.x = THREE.MathUtils.damp(
-        camera.position.x,
-        pointerCurrent.x * 0.55 * motionFactor,
-        3.6,
-        clampedDelta
-      );
-      camera.position.y = THREE.MathUtils.damp(
-        camera.position.y,
-        0.25 - pointerCurrent.y * 0.38 * motionFactor,
-        3.6,
-        clampedDelta
-      );
-      camera.lookAt(0, 0, 0);
-
-      sculptureRoot.rotation.y = elapsed * 0.18 * motionFactor + pointerCurrent.x * 0.48;
-      sculptureRoot.rotation.x = Math.sin(elapsed * 0.38) * 0.07 * motionFactor + pointerCurrent.y * 0.3;
-      sculptureRoot.position.y = Math.sin(elapsed * 0.85) * 0.13 * motionFactor;
-
-      coreGroup.rotation.y = -elapsed * 0.26 * motionFactor;
-      coreGroup.rotation.z = elapsed * 0.14 * motionFactor;
-      glassShellMesh.rotation.y = elapsed * 0.34 * motionFactor;
-      glassShellMesh.rotation.x = elapsed * 0.2 * motionFactor;
-
-      ringAssembly1.rotation.z = 0.15 + elapsed * 0.2 * motionFactor;
-      ringAssembly1.rotation.x = 0.68 + pointerCurrent.y * 0.12;
-      ringAssembly2.rotation.z = -0.2 - elapsed * 0.28 * motionFactor;
-      ringAssembly2.rotation.y = 0.62 + pointerCurrent.x * 0.16;
-      ringAssembly3.rotation.z = 0.55 + elapsed * 0.36 * motionFactor;
-
-      // Subtle breathing light accent across metallic bevels
-      electricRimLight.intensity = 14 + Math.sin(elapsed * 1.4) * 2.4 * motionFactor;
-
-      // Orbit satellites
-      satellites.forEach((sat) => {
-        const theta = sat.phase + elapsed * sat.speed * motionFactor;
-        sat.mesh.position.set(
-          Math.cos(theta) * sat.radius,
-          Math.sin(theta * 1.4) * sat.yAmp,
-          Math.sin(theta) * sat.radius
-        );
-        sat.mesh.rotation.x = theta * 0.7;
-        sat.mesh.rotation.y = theta * 1.1;
-      });
-
-      // Gently drift instanced particles
-      if (!reducedMotion) {
-        for (let i = 0; i < particleCount; i++) {
-          const seed = particleSeeds[i];
-          const angle = seed.angle + elapsed * seed.speed;
-          _dummy.position.set(
-            Math.cos(angle) * seed.radius,
-            seed.yBase + Math.sin(elapsed * 0.9 + seed.angle) * 0.2,
-            Math.sin(angle) * seed.radius
-          );
-          _dummy.rotation.set(angle * 0.5, angle, 0);
-          _dummy.scale.setScalar(seed.scale);
-          _dummy.updateMatrix();
-          particleMesh.setMatrixAt(i, _dummy.matrix);
-        }
-        particleMesh.instanceMatrix.needsUpdate = true;
-      }
-    };
-
-    // Initial render so first paint is immediate
-    updateScene(0, 0.016);
-    renderer.render(scene, camera);
-
-    const tick = () => {
+    const animate = () => {
       if (disposed) return;
-      const delta = clock.getDelta();
-      const elapsed = clock.getElapsedTime();
+      const delta = Math.min(clock.getDelta(), 0.05);
+      const time = clock.elapsedTime;
+      const movement = reducedMotion ? 0 : 1;
+      pointer.x = THREE.MathUtils.damp(pointer.x, pointer.tx, 5.5, delta);
+      pointer.y = THREE.MathUtils.damp(pointer.y, pointer.ty, 5.5, delta);
 
-      if (isVisible) {
-        updateScene(elapsed, delta);
-        renderer.render(scene, camera);
-      }
-
-      if (reducedMotion) {
-        return;
-      }
-
-      if (isSoftwareGl) {
-        afterDraw(tick);
-      } else {
-        frameId = requestAnimationFrame(tick);
-      }
+      portal.rotation.y = time * 0.12 * movement + pointer.x * 0.16;
+      portal.rotation.x = pointer.y * 0.09;
+      portal.position.y = Math.sin(time * 0.75) * 0.08 * movement;
+      verticalRing.rotation.z = time * 0.16 * movement;
+      core.rotation.y = -time * 0.2 * movement + pointer.x * 0.14;
+      core.rotation.x = Math.sin(time * 0.5) * 0.12 * movement - pointer.y * 0.085;
+      crystal.rotation.y += delta * 0.08 * movement;
+      coreInner.rotation.y -= delta * 0.12 * movement;
+      satellites.forEach((satellite, i) => {
+        const a = time * (0.16 + i * 0.035) + satelliteSpecs[i].angle;
+        satellite.position.x = Math.cos(a) * satelliteSpecs[i].radius;
+        satellite.position.y = satelliteSpecs[i].y + Math.sin(time * 0.9 + i) * 0.12 * movement;
+        satellite.rotation.x = time * 0.24 * movement;
+        satellite.rotation.y = -time * 0.28 * movement;
+      });
+      shards.forEach((shard, i) => {
+        shard.rotation.x = time * (0.2 + i * 0.02) * movement;
+        shard.rotation.y = time * (0.3 + i * 0.015) * movement;
+      });
+      halo.rotation.z = -time * 0.08 * movement;
+      particles.rotation.y = time * 0.012 * movement;
+      cyanLight.intensity = 42 + Math.sin(time * 1.4) * 5 * movement;
+      if (visible) renderer.render(scene, camera);
+      frame = requestAnimationFrame(animate);
     };
-
-    if (!reducedMotion) {
-      if (isSoftwareGl) {
-        afterDraw(tick);
-      } else {
-        frameId = requestAnimationFrame(tick);
-      }
-    }
+    renderer.render(scene, camera);
+    frame = requestAnimationFrame(animate);
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(frameId);
-      clearTimeout(frameId);
-      window.removeEventListener('pointermove', handlePointerMove);
-      container.removeEventListener('pointerleave', handlePointerLeave);
+      cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       visibilityObserver.disconnect();
-
-      geometries.forEach((g) => g.dispose());
-      materials.forEach((m) => m.dispose());
-      textures.forEach((t) => t.dispose());
-      envTarget.dispose();
+      window.removeEventListener('pointermove', onWindowPointerMove);
+      scene.traverse((object) => {
+        if (object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.Line) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach((material) => {
+            Object.values(material).forEach((value) => {
+              if (value instanceof THREE.Texture) value.dispose();
+            });
+            material.dispose();
+          });
+        }
+      });
       renderer.dispose();
-      if (renderer.domElement.parentNode === mount) {
-        mount.removeChild(renderer.domElement);
-      }
+      if (renderer.domElement.parentNode === mount) mount.removeChild(renderer.domElement);
     };
   }, [compact]);
 
   return (
-    <div
-      ref={containerRef}
-      className="relative w-full h-[390px] sm:h-[490px] lg:h-[630px] flex items-center justify-center"
-      aria-label="Interactive 3D metallic architectural technology sculpture"
-    >
-      {/* Layered volumetric electric-blue depth halos behind sculpture */}
-      <div
-        className="pointer-events-none absolute inset-4 rounded-full bg-[radial-gradient(circle_at_50%_46%,rgba(52,120,246,0.22),rgba(89,165,255,0.06)_42%,rgba(8,14,27,0)_70%)] qazs-ambient-drift"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute inset-16 rounded-full border border-[#59A5FF]/[0.07]"
-        aria-hidden="true"
-      />
-      {webglFailed ? (
-        <CssFallbackSculpture />
-      ) : (
-        <div ref={canvasMountRef} className="relative z-10 w-full h-full" />
-      )}
+    <div ref={containerRef}
+      className="relative h-[430px] w-full overflow-visible sm:h-[560px] lg:h-[690px]"
+      role="img" aria-label="QAZS interactive three-dimensional digital portal sculpture">
+      <div className="pointer-events-none absolute inset-[8%] rounded-full bg-[radial-gradient(ellipse,rgba(29,112,255,.18),rgba(29,112,255,.05)_42%,transparent_72%)] blur-xl" />
+      {failed ? <Fallback /> : <div ref={mountRef} className="relative z-10 h-full w-full" />}
     </div>
   );
 }
+
+

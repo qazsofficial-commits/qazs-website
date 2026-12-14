@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, Compass, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
@@ -25,9 +25,9 @@ export function AboutPage() {
   const [imgError, setImgError] = useState(false);
 
   usePageMeta({
-    title: 'About Us — QAZS',
+    title: 'About Us â€” QAZS',
     description:
-      'Learn about QAZS—an emerging technology business built with a global ambition, our mission, vision, core values, structured approach, and founding team.',
+      'Learn about QAZSâ€”an emerging technology business built with a global ambition, our mission, vision, core values, structured approach, and founding team.',
   });
 
   const mission = ABOUT_PILLARS.find((p) => p.id === 'mission')!;
@@ -41,7 +41,7 @@ export function AboutPage() {
       <PageHeader
         kicker="ABOUT QAZS"
         title="Technology With Purpose. Innovation Without Limits."
-        description="QAZS is an emerging technology business built with a global ambition—combining disciplined software engineering, restrained architectural design, and practical automation."
+        description="QAZS is an emerging technology business built with a global ambitionâ€”combining disciplined software engineering, restrained architectural design, and practical automation."
         breadcrumbs={[
           { label: 'Home', to: '/' },
           { label: 'About Us' },
@@ -51,11 +51,11 @@ export function AboutPage() {
       {/* Company Overview & Architectural Studio Visual */}
       <section className="py-20 sm:py-28 bg-[#101A2D]">
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-stretch">
-            <SectionReveal className="lg:col-span-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+            <SectionReveal className="lg:col-span-5 min-w-0 relative z-0 w-full">
               <div
                 data-cursor="image"
-                className="relative rounded-xl overflow-hidden border border-white/10 bg-[#142039] aspect-[4/3] lg:h-full min-h-[300px]"
+                className="relative w-full max-w-full min-w-0 rounded-xl overflow-hidden border border-white/10 bg-[#142039] aspect-[4/3] min-h-[300px]"
               >
                 <RevealImage parallax parallaxDistance={18}>
                   {!imgError ? (
@@ -79,7 +79,7 @@ export function AboutPage() {
               </div>
             </SectionReveal>
 
-            <StaggerGroup className="lg:col-span-7 flex flex-col justify-center space-y-6">
+            <StaggerGroup className="lg:col-span-7 min-w-0 relative z-10 flex flex-col justify-center space-y-6">
               <StaggerItem yOffset={12}>
                 <p className="text-xs font-semibold tracking-[0.2em] text-[#59A5FF]">
                   COMPANY OVERVIEW
@@ -189,7 +189,7 @@ export function AboutPage() {
               <p className="text-sm text-[#A6B4CA] leading-[1.7]">{approach.summary}</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3">
                 {approach.points.map((stage) => {
-                  const [heading, detail] = stage.split(' — ');
+                  const [heading, detail] = stage.split(' â€” ');
                   return (
                     <div
                       key={stage}
@@ -311,3 +311,4 @@ export function AboutPage() {
     </div>
   );
 }
+
